@@ -154,6 +154,6 @@ recipeList:
       regex: true
   - org.openrewrite.text.FindAndReplace:
       filePattern: "db/init.sql"
-      find: "^\\s*KEY\\s+\\w+\\s*\\([^\\)]*\\),?\\s*$"
+      find: "(?m)^\\s*KEY\\s+`?\\w+`?\\s*\\([^\\)]*\\),?\\s*$"
       replace: ""
       regex: true
