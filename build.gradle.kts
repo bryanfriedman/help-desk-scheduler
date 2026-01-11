@@ -36,6 +36,11 @@ dependencies {
     implementation(files("libs/struts.jar"))
 }
 
+tasks.withType<JavaCompile>().configureEach {
+    exclude("hds/auth/**")
+}
+
+
 tasks.named<War>("war") {
     destinationDirectory = layout.buildDirectory.dir("dist")
     archiveFileName.set("hds.war")

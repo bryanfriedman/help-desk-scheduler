@@ -11,6 +11,11 @@ recipeList:
       newGroupId: org.eclipse.angus
       newArtifactId: angus-mail
       newVersion: 2.0.3
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: org.eclipse.angus
+      artifactId: angus-mail
+      version: 2.0.3
+      configuration: implementation
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: javax.servlet
       oldArtifactId: jstl

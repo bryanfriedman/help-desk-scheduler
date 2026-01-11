@@ -13,8 +13,6 @@ recipeList:
 
         COPY tomcat/conf/*.xml /usr/local/tomcat/conf/
 
-        COPY libs/mysql-connector-java-8.0.11.jar /usr/local/tomcat/lib/
-
 
         ENV CATALINA_HOME=/usr/local/tomcat
 
@@ -50,8 +48,8 @@ recipeList:
               auth="Container"
               type="javax.sql.DataSource"
               factory="org.apache.tomcat.jdbc.pool.DataSourceFactory"
-              driverClassName="com.mysql.cj.jdbc.Driver"
-              url="jdbc:mysql://db:3306/hds?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=US/Pacific"
+              driverClassName="org.postgresql.Driver"
+              url="jdbc:postgresql://db:5432/hds"
               username="helpdesk"
               password="helpdesk"
               testOnBorrow="true"
@@ -71,19 +69,6 @@ recipeList:
               compression="on"
               compressibleMimeType="text/html,text/xml,text/plain,text/css,application/json,application/javascript,application/xml,text/javascript"/>
             <Engine name="Catalina" defaultHost="localhost">
-              <Realm className="org.apache.catalina.realm.LockOutRealm">
-                <Realm className="org.apache.catalina.realm.DataSourceRealm"
-                       dataSourceName="jdbc/hds"
-                       userTable="users"
-                       userNameCol="username"
-                       userCredCol="passwd"
-                       userRoleTable="roles"
-                       roleNameCol="role">
-                  <CredentialHandler
-                    className="org.apache.catalina.realm.MessageDigestCredentialHandler"
-                    algorithm="MD5" />
-                </Realm>
-              </Realm>
               <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true">
                 <Valve className="org.apache.catalina.valves.AccessLogValve"
                        directory="logs"

@@ -1,0 +1,159 @@
+type: specs.openrewrite.org/v1beta/recipe
+name: com.bryanfriedman.hds.MigrateMySqlToPostgres
+displayName: Migrate MySQL JDBC and SQL to PostgreSQL
+description: Update JDBC driver references and apply minimal SQL DDL changes for PostgreSQL.
+recipeList:
+  - com.bryanfriedman.rewrite.sql.MigrateMySqlToPostgresSqlLiterals
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: mysql
+      artifactId: mysql-connector-java
+      configuration: implementation
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: org.postgresql
+      artifactId: postgresql
+      version: 42.7.3
+      configuration: runtimeOnly
+  - org.openrewrite.xml.ChangeTagAttribute:
+      fileMatcher: "tomcat/conf/server.xml"
+      elementName: "//Realm[@className='org.apache.catalina.realm.JDBCRealm']"
+      attributeName: driverName
+      oldValue: "com.mysql.cj.jdbc.Driver"
+      newValue: "org.postgresql.Driver"
+  - org.openrewrite.xml.ChangeTagAttribute:
+      fileMatcher: "tomcat/conf/server.xml"
+      elementName: "//Realm[@className='org.apache.catalina.realm.JDBCRealm']"
+      attributeName: connectionURL
+      oldValue: "jdbc:mysql://db:3306/hds?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=US/Pacific"
+      newValue: "jdbc:postgresql://db:5432/hds"
+  - org.openrewrite.xml.ChangeTagAttribute:
+      fileMatcher: "src/main/webapp/WEB-INF/struts-config.xml"
+      elementName: "/struts-config/data-sources/data-source/set-property[@property='driverClass']"
+      attributeName: value
+      oldValue: "com.mysql.cj.jdbc.Driver"
+      newValue: "org.postgresql.Driver"
+  - org.openrewrite.xml.ChangeTagAttribute:
+      fileMatcher: "src/main/webapp/WEB-INF/struts-config.xml"
+      elementName: "/struts-config/data-sources/data-source/set-property[@property='url']"
+      attributeName: value
+      oldValue: "jdbc:mysql://db:3306/hds?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=US/Pacific"
+      newValue: "jdbc:postgresql://db:5432/hds"
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "recipes/src/main/resources/META-INF/rewrite/tomcat-config.yml"
+      find: "com.mysql.cj.jdbc.Driver"
+      replace: "org.postgresql.Driver"
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "recipes/src/main/resources/META-INF/rewrite/tomcat-config.yml"
+      find: "jdbc:mysql://db:3306/hds?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=US/Pacific"
+      replace: "jdbc:postgresql://db:5432/hds"
+  - org.openrewrite.yaml.ChangeValue:
+      keyPath: "$.services.db.image"
+      value: "postgres:16"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.DeleteProperty:
+      propertyKey: "services.db.environment.MYSQL_ROOT_PASSWORD"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.ChangePropertyKey:
+      oldPropertyKey: "services.db.environment.MYSQL_DATABASE"
+      newPropertyKey: "services.db.environment.POSTGRES_DB"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.ChangePropertyKey:
+      oldPropertyKey: "services.db.environment.MYSQL_USER"
+      newPropertyKey: "services.db.environment.POSTGRES_USER"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.ChangePropertyKey:
+      oldPropertyKey: "services.db.environment.MYSQL_PASSWORD"
+      newPropertyKey: "services.db.environment.POSTGRES_PASSWORD"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.DeleteKey:
+      keyPath: "$.services.db.command"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.DeleteKey:
+      keyPath: "$.services.db.healthcheck.test"
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.yaml.MergeYaml:
+      key: "$.services.db.healthcheck"
+      yaml: |
+        test: ["CMD-SHELL", "pg_isready -U helpdesk -d hds"]
+      filePattern: "docker-compose.yml"
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "Dockerfile"
+      find: "^COPY libs/mysql-connector-java-8\\.0\\.11\\.jar .*\\n"
+      replace: ""
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "recipes/src/main/resources/META-INF/rewrite/tomcat-config.yml"
+      find: "^\\s*COPY libs/mysql-connector-java-8\\.0\\.11\\.jar .*\\n"
+      replace: ""
+      regex: true
+  - org.openrewrite.DeleteSourceFiles:
+      filePattern: "libs/mysql-connector-java-8.0.11.jar"
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "`"
+      replace: ""
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "(?im)^USE\\s+\\w+;\\s*$"
+      replace: ""
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "(?ims)^GRANT\\s+ALL\\s+PRIVILEGES\\s+ON\\s+\\w+\\.\\*\\s+TO\\s+'[^']+'@'[^']+'\\s+WITH\\s+GRANT\\s+OPTION;\\s*$"
+      replace: ""
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "\\bAUTO_INCREMENT\\b"
+      replace: "GENERATED BY DEFAULT AS IDENTITY"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "(?m)^DROP TABLE IF EXISTS schedules;"
+      replace: |
+        DROP TYPE IF EXISTS day_of_week_enum;
+        DROP TYPE IF EXISTS role_enum;
+        CREATE TYPE day_of_week_enum AS ENUM ('M','T','W','R','F');
+        CREATE TYPE role_enum AS ENUM ('A','L','S');
+        
+        DROP TABLE IF EXISTS schedules;
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "day_of_week\\s+enum\\('M','T','W','R','F'\\)"
+      replace: "day_of_week day_of_week_enum"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "role\\s+enum\\('A','L','S'\\)"
+      replace: "role role_enum"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "\\benum\\('T','F'\\)"
+      replace: "boolean"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "default_rules\\s+char\\(1\\)"
+      replace: "default_rules boolean"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "active\\s+char\\(1\\)"
+      replace: "active boolean"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "MD5\\('password'\\),\\s*'T'"
+      replace: "MD5('password'), true"
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "UNIQUE\\s+KEY\\s+\\w+\\s*\\("
+      replace: "UNIQUE ("
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      filePattern: "db/init.sql"
+      find: "^\\s*KEY\\s+\\w+\\s*\\([^\\)]*\\),?\\s*$"
+      replace: ""
+      regex: true

@@ -12,3 +12,7 @@ recipeList:
   - com.bryanfriedman.hds.JspTilesMigration
   - com.bryanfriedman.hds.UpdateStrutsConfig
   - com.bryanfriedman.hds.TomcatConfig
+  - com.bryanfriedman.hds.MigrateMySqlToPostgres
+  - com.bryanfriedman.hds.AppManagedAuth
+  - com.bryanfriedman.rewrite.collections.VectorToArrayListWithGenerics
+  - org.openrewrite.java.RemoveUnusedImports

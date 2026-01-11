@@ -11,6 +11,7 @@ repositories {
 
 dependencies {
     compileOnly("org.openrewrite:rewrite-java:latest.release")
+    compileOnly("org.apache.commons:commons-text:1.12.0")
 
     compileOnly("org.projectlombok:lombok:latest.release")
     annotationProcessor("org.projectlombok:lombok:latest.release")
@@ -20,6 +21,7 @@ dependencies {
     testImplementation("org.openrewrite:rewrite-java:latest.release")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testImplementation("org.openrewrite:rewrite-java-17:latest.release")
+    testImplementation("org.apache.commons:commons-text:1.12.0")
 
     // External types used in snippets
     testImplementation("javax.servlet:servlet-api:2.4")

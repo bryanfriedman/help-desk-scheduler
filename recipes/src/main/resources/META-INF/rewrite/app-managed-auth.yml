@@ -1,0 +1,51 @@
+type: specs.openrewrite.org/v1beta/recipe
+name: com.bryanfriedman.hds.AppManagedAuth
+displayName: Move auth and DataSource into the app
+description: Removes Tomcat JDBCRealm and defines the app-managed JNDI DataSource in META-INF/context.xml.
+recipeList:
+  - org.openrewrite.xml.CreateXmlFile:
+      relativeFileName: src/main/webapp/META-INF/context.xml
+      overwriteExisting: true
+      fileContents: >
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Context>
+          <Resource
+            name="jdbc/hds"
+            auth="Container"
+            type="javax.sql.DataSource"
+            factory="org.apache.tomcat.jdbc.pool.DataSourceFactory"
+            driverClassName="org.postgresql.Driver"
+            url="jdbc:postgresql://db:5432/hds"
+            username="helpdesk"
+            password="helpdesk"
+            testOnBorrow="true"
+            validationQuery="SELECT 1"
+            maxTotal="20"
+            maxIdle="10"
+            maxWaitMillis="10000"/>
+        </Context>
+  - org.openrewrite.xml.RemoveXmlTag:
+      fileMatcher: "tomcat/conf/server.xml"
+      xPath: "//Realm[@className='org.apache.catalina.realm.JDBCRealm']"
+  - org.openrewrite.xml.RemoveXmlTag:
+      fileMatcher: "src/main/webapp/WEB-INF/web.xml"
+      xPath: "/web-app/security-constraint"
+  - org.openrewrite.xml.RemoveXmlTag:
+      fileMatcher: "src/main/webapp/WEB-INF/web.xml"
+      xPath: "/web-app/login-config"
+  - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/main/webapp/WEB-INF/web.xml"
+      parentXPath: "/web-app"
+      newChildTag: <filter><filter-name>AuthFilter</filter-name><filter-class>hds.auth.AuthFilter</filter-class></filter>
+  - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/main/webapp/WEB-INF/web.xml"
+      parentXPath: "/web-app"
+      newChildTag: <filter-mapping><filter-name>AuthFilter</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+  - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/main/webapp/WEB-INF/struts-config.xml"
+      parentXPath: "/struts-config/form-beans"
+      newChildTag: <form-bean name="loginForm" type="hds.auth.LoginForm"/>
+  - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/main/webapp/WEB-INF/struts-config.xml"
+      parentXPath: "/struts-config/action-mappings"
+      newChildTag: <action path="/login" type="hds.auth.LoginAction" name="loginForm" scope="request" input="/login.jsp"><forward name="success" path="/index.jsp"/><forward name="failure" path="/loginError.jsp"/></action>

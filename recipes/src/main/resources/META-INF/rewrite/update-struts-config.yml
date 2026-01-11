@@ -7,9 +7,11 @@ recipeList:
       fileMatcher: "src/**/struts-config.xml"
       xPath: "/struts-config/data-sources"
   - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/**/struts-config.xml"
       parentXPath: "/struts-config"
       newChildTag: <message-resources parameter="ApplicationResources" null="false"/>
   - org.openrewrite.xml.AddTagAttribute:
+      fileMatcher: "src/**/struts-config.xml"
       elementName: "/struts-config/action-mappings//action"
       attributeName: cancellable
       newValue: true
@@ -30,11 +32,14 @@ recipeList:
       fileMatcher: "src/**/web.xml"
       xPath: "/web-app//taglib"
   - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/**/web.xml"
       parentXPath: "/web-app"
       newChildTag: <security-role><role-name>A</role-name></security-role>
   - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/**/web.xml"
       parentXPath: "/web-app"
       newChildTag: <security-role><role-name>L</role-name></security-role>
   - org.openrewrite.xml.AddOrUpdateChildTag:
+      fileMatcher: "src/**/web.xml"
       parentXPath: "/web-app"
       newChildTag: <security-role><role-name>S</role-name></security-role>
