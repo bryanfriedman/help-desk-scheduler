@@ -1,6 +1,8 @@
-FROM openjdk:8-jdk-alpine
+FROM eclipse-temurin:8-jdk
 
-RUN apk add --no-cache curl \
+RUN apt-get update \
+    && apt-get install -y curl \
+    && rm -rf /var/lib/apt/lists/* \
     && curl -LO https://archive.apache.org/dist/tomcat/tomcat-4/v4.1.40/bin/apache-tomcat-4.1.40.tar.gz \
     && tar -xzf apache-tomcat-4.1.40.tar.gz -C /opt \
     && mv /opt/apache-tomcat-4.1.40 /opt/tomcat \
